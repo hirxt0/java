@@ -11,13 +11,15 @@ public class Task4 {
 
         while (running) {
             printMenu();
+            if (!scanner.hasNextLine()) {
+                break;
+            }
             String choice = scanner.nextLine().trim();
 
             switch (choice) {
                 case "1" -> running = calculate(scanner);
                 case "2" -> printInfo();
-                case "3" -> printAuthor();
-                case "4" -> demonstrateDeliveries();
+                case "3" -> demonstrateDeliveries();
                 case "0", "выход" -> running = false;
                 default -> System.out.println(
                         "Нет такого пункта"
@@ -31,16 +33,26 @@ public class Task4 {
 
     static void demonstrateDeliveries() {
         Delivery[] deliveries = {
-            new StandardDelivery(2, 10),
-            new ExpressDelivery(2, 10, 200),
-            new StandardDelivery(1, 5),
-            new ExpressDelivery(3, 20, 200)
+            createDelivery(DeliveryType.STANDARD, new DeliveryParameters(2, 10)),
+            createDelivery(DeliveryType.EXPRESS, new DeliveryParameters(2, 10)),
+            createDelivery(DeliveryType.STANDARD, new DeliveryParameters(1, 5)),
+            createDelivery(DeliveryType.EXPRESS, new DeliveryParameters(3, 20))
         };
 
         System.out.println("До сортировки:");
 
         for (Delivery delivery : deliveries) {
             System.out.println(delivery);
+        }
+
+        DeliveryParameters[] parameters = new DeliveryParameters[deliveries.length];
+        for (int i = 0; i < deliveries.length; i++) {
+            parameters[i] = deliveries[i].getParameters();
+        }
+        Arrays.sort(parameters);
+        System.out.println("Параметры посылок по весу, затем по расстоянию:");
+        for (DeliveryParameters item : parameters) {
+            System.out.println(item);
         }
 
         Arrays.sort(deliveries);
@@ -62,30 +74,29 @@ public class Task4 {
         System.out.println();
         System.out.println("1 Рассчитать стоимость");
         System.out.println("2 Информация о программе");
-        System.out.println("3 Информация о разработчике");
-        System.out.println("4 Демонстрация видов доставки и сортировки");
+        System.out.println("3 Демонстрация видов доставки и сортировки");
         System.out.println("0 Выход");
         System.out.print("Выберите пункт: ");
     }
 
     static boolean calculate(Scanner scanner) {
-        double[] parameters = readParameters(scanner);
+        DeliveryParameters parameters = readParameters(scanner);
 
         if (parameters == null) {
             return false;
         }
 
-        Delivery delivery = new StandardDelivery(
-                parameters[0],
-                parameters[1]
-        );
+        DeliveryType type = readDeliveryType(scanner);
+        if (type == null) {
+            return false;
+        }
+        Delivery delivery = createDelivery(type, parameters);
 
         System.out.println(delivery);
         return true;
     }
 
-    static double[] readParameters(Scanner scanner) {
-        double[] parameters = new double[2];
+    static DeliveryParameters readParameters(Scanner scanner) {
 
         Double weight = readPositiveDouble(
                 scanner,
@@ -95,7 +106,6 @@ public class Task4 {
         if (weight == null) {
             return null;
         }
-        parameters[0] = weight;
 
         Double distance = readPositiveDouble(
                 scanner,
@@ -105,9 +115,8 @@ public class Task4 {
         if (distance == null) {
             return null;
         }
-        parameters[1] = distance;
 
-        return parameters;
+        return new DeliveryParameters(weight, distance);
     }
 
     static Double readPositiveDouble(Scanner scanner, String prompt) {
@@ -148,36 +157,53 @@ public class Task4 {
         return Double.isFinite(value) && value > 0;
     }
 
-    static double calculateCost(double[] parameters) {
-        double weight = parameters[0];
-        double distance = parameters[1];
-
-        double baseCost = 150;
-        double pricePerKg = 30;
-        double pricePerKm = 5;
-
-        return baseCost + weight * pricePerKg + distance * pricePerKm;
+    static DeliveryType readDeliveryType(Scanner scanner) {
+        while (true) {
+            DeliveryType[] types = DeliveryType.values();
+            for (int i = 0; i < types.length; i++) {
+                System.out.println((i + 1) + " " + types[i]
+                        + ", доплата " + types[i].getExtraCharge() + " руб.");
+            }
+            System.out.println("Выберите вид доставки или введите выход");
+            if (!scanner.hasNextLine()) {
+                return null;
+            }
+            String input = scanner.nextLine().trim();
+            if (input.equalsIgnoreCase("выход")) {
+                return null;
+            }
+            try {
+                int number = Integer.parseInt(input);
+                if (number >= 1 && number <= types.length) {
+                    return types[number - 1];
+                }
+            } catch (NumberFormatException e) {
+                // Ниже выводим сообщение для неверного пункта.
+            }
+            System.out.println("Нет такого вида доставки. Повторите ввод.");
+        }
     }
 
-    static void printResult(double[] parameters, double cost) {
-        System.out.println();
-        System.out.println("Вес посылки: " + parameters[0] + " кг");
-        System.out.println("Расстояние: " + parameters[1] + " км");
-        System.out.printf("Стоимость доставки: %.2f руб.%n", cost);
+    static Delivery createDelivery(DeliveryType type, DeliveryParameters parameters) {
+        return switch (type) {
+            case STANDARD -> new StandardDelivery(parameters);
+            case EXPRESS -> new ExpressDelivery(parameters, type.getExtraCharge());
+        };
     }
 
     static void printInfo() {
         System.out.println("Программа рассчитывает стоимость доставки");
         System.out.println("Оформление 150 рублей");
+        System.out.println("Вид доставки задаёт enum DeliveryType с названием и доплатой");
+        System.out.println("Срочная доставка стоит на 200 рублей дороже обычной");
+        System.out.println("Вес и расстояние хранятся в неизменяемой записи DeliveryParameters");
+        System.out.println("Запись реализует Comparable: сортировка по весу, затем расстоянию");
+        System.out.println("Record наследуется от java.lang.Record и не может иметь наследников");
+        System.out.println("Для изменения веса или расстояния создаётся новая запись.");
         System.out.println("За каждый килограмм 30 рублей");
         System.out.println("За каждый километр 5 рублей");
-        System.out.println("Вес и расстояние должны быть больше нуля.");
+        System.out.println("Вес и расстояние должны быть больше нуля");
         System.out.println("Дробные числа можно вводить через точку или запятую");
         System.out.println("Во время ввода параметров команда «выход» завершает программу");
-    }
-
-    static void printAuthor() {
-        System.out.println("Разработчик: Фамилия Имя");
-        System.out.println("Группа: ...");
     }
 }

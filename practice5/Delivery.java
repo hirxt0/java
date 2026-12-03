@@ -1,28 +1,24 @@
 package practice5;
 
 public abstract class Delivery implements Comparable<Delivery> {
-    private final double weight;
-    private final double distance;
+    private final DeliveryParameters parameters;
 
     protected Delivery(double weight, double distance) {
-        if (!Double.isFinite(weight) || weight <= 0) {
-            throw new IllegalArgumentException(
-                    "Вес должен быть конечным числом больше нуля"
-            );
-        }
-
-        if (!Double.isFinite(distance) || distance <= 0) {
-            throw new IllegalArgumentException(
-                    "Расстояние должно быть конечным числом больше нуля"
-            );
-        }
-
-        this.weight = weight;
-        this.distance = distance;
+        this(new DeliveryParameters(weight, distance));
     }
 
+    protected Delivery(DeliveryParameters parameters) {
+        this.parameters = java.util.Objects.requireNonNull(parameters, "Параметры обязательны");
+    }
+
+    public final DeliveryParameters getParameters() {
+        return parameters;
+    }
+
+    public abstract DeliveryType getType();
+
     protected final double baseCost() {
-        return 150 + weight * 30 + distance * 5;
+        return 150 + parameters.weight() * 30 + parameters.distance() * 5;
     }
 
     public abstract double calculateCost();
@@ -37,9 +33,9 @@ public abstract class Delivery implements Comparable<Delivery> {
 
     @Override
     public String toString() {
-        return getClass().getSimpleName()
-                + ", вес: " + weight + " кг"
-                + ", расстояние: " + distance + " км"
+        return getType().toString()
+                + ", вес: " + parameters.weight() + " кг"
+                + ", расстояние: " + parameters.distance() + " км"
                 + ", стоимость: "
                 + String.format("%.2f", calculateCost()) + " руб.";
     }

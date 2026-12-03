@@ -6,6 +6,15 @@ public class StandardDelivery extends Delivery {
         super(weight, distance);
     }
 
+    public StandardDelivery(DeliveryParameters parameters) {
+        super(parameters);
+    }
+
+    @Override
+    public DeliveryType getType() {
+        return DeliveryType.STANDARD;
+    }
+
     @Override
     public double calculateCost() {
         return baseCost();
